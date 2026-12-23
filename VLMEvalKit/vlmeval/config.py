@@ -426,7 +426,7 @@ api_models = {
         GPT4V,
         model="MiniMax-M4",
         api_base="https://api.minimax.io/v1/chat/completions",
-        temperature=0.01,
+        temperature=1,
         retry=10,
     ),
     "abab6.5s": partial(

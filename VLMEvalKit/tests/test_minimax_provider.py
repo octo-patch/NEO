@@ -1,5 +1,6 @@
 """Unit tests for MiniMax provider support in VLMEvalKit."""
 
+import json
 import os
 import sys
 import unittest
@@ -17,6 +18,16 @@ class TestMiniMaxConfig(unittest.TestCase):
         """MiniMax-M3 should be registered in api_models."""
         from vlmeval.config import api_models
         self.assertIn('MiniMax-M3', api_models)
+
+    def test_m4_registered(self):
+        """MiniMax-M4 should be registered in api_models."""
+        from vlmeval.config import api_models
+        self.assertIn('MiniMax-M4', api_models)
+
+    def test_m4_fixed_temperature(self):
+        """MiniMax-M4 should use the API-required fixed temperature of 1."""
+        from vlmeval.config import api_models
+        self.assertEqual(api_models['MiniMax-M4'].keywords['temperature'], 1)
 
     def test_m27_registered(self):
         """MiniMax-M2.7 should be registered in api_models."""
@@ -96,6 +107,11 @@ class TestMiniMaxConfig(unittest.TestCase):
         from vlmeval.config import supported_VLM
         self.assertIn('MiniMax-M3', supported_VLM)
 
+    def test_m4_in_supported_vlm(self):
+        """MiniMax-M4 should be in the unified supported_VLM registry."""
+        from vlmeval.config import supported_VLM
+        self.assertIn('MiniMax-M4', supported_VLM)
+
     def test_m27_in_supported_vlm(self):
         """MiniMax-M2.7 models should be in the unified supported_VLM registry."""
         from vlmeval.config import supported_VLM
@@ -128,6 +144,20 @@ class TestMiniMaxConfig(unittest.TestCase):
                     m3_idx, keys.index(older),
                     f"MiniMax-M3 should be listed before {older}",
                 )
+
+    @patch('vlmeval.api.gpt.requests.post')
+    def test_m4_forward_payload_uses_fixed_temperature(self, mock_post):
+        """MiniMax-M4 forwarding should send temperature=1 in the request body."""
+        from vlmeval.config import api_models
+        mock_post.return_value = MagicMock(
+            status_code=200,
+            text=json.dumps({'choices': [{'message': {'content': 'ok'}}]}),
+        )
+        model = api_models['MiniMax-M4'](key='test-key')
+        model.generate_inner([{'type': 'text', 'value': 'hello'}])
+        payload = json.loads(mock_post.call_args.kwargs['data'])
+        self.assertEqual(payload['model'], 'MiniMax-M4')
+        self.assertEqual(payload['temperature'], 1)
 
 
 class TestMiniMaxKeyDetection(unittest.TestCase):
